@@ -13,6 +13,7 @@
 pip install flask
 python3 app.py
 ```
-Открой браузер: http://127.0.0.1:5000
+Открой: http://127.0.0.1:5000
 
-Логин: admin | Пароль: admin123
+Логин: admin
+Пароль: admin123
