@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block заголовок %}Журнал действий{% endblock %}
+{% block содержимое %}
+<div class="карточки" style="grid-template-columns:repeat(3,1fr);max-width:600px;margin-bottom:18px;">
+  <div class="карточка"><div class="число синий">{{ журнал|length }}</div><div class="подпись">Всего записей</div></div>
+  <div class="карточка"><div class="число зелёный">{{ журнал|selectattr('статус','equalto','OK')|list|length }}</div><div class="подпись">Успешных</div></div>
+  <div class="карточка"><div class="число красный">{{ журнал|selectattr('статус','equalto','DENIED')|list|length }}</div><div class="подпись">Отклонённых</div></div>
+</div>
+<div class="таблица-блок">
+  <div class="таблица-шапка">История действий <a href="/журнал" class="кнопка к-серая">Обновить</a></div>
+  <table>
+    <thead><tr><th>Время</th><th>Действие</th><th>Кто</th><th>Кому / Объект</th><th>Ключ</th><th>Endpoint</th><th>Статус</th><th>Причина</th></tr></thead>
+    <tbody>
+      {% for з in журнал %}
+      <tr>
+        <td class="мелкий" style="white-space:nowrap;">{{ з.время }}</td>
+        <td style="font-weight:500;color:#1a1a2e;">{{ з.действие }}</td>
+        <td style="color:#1a1a2e;">{{ з.кто or '—' }}</td>
+        <td style="color:#1a1a2e;">{{ з.кому or '—' }}</td>
+        <td>{% if з.ключ %}<span class="ключ-моно">{{ з.ключ[:12] }}…</span>{% else %}—{% endif %}</td>
+        <td class="мелкий">{{ з.endpoint or '—' }}</td>
+        <td><span class="бейдж {% if з.статус=='OK' %}бейдж-ок{% else %}бейдж-denied{% endif %}">{{ з.статус }}</span></td>
+        <td class="мелкий">{{ з.причина or '—' }}</td>
+      </tr>
+      {% else %}<tr><td colspan="8" class="пусто">Журнал пуст</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

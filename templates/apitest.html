@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block page_title %}Тестирование API{% endblock %}
+{% block content %}
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:960px;">
+
+  <!-- Левая панель — запрос -->
+  <div>
+    <div class="tcard">
+      <div class="tcard-header"><span class="tcard-header-title">Параметры запроса</span></div>
+      <div style="padding:20px;">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Метод</label>
+          <select id="method" style="width:100%;height:36px;">
+            <option>GET</option><option>POST</option><option>DELETE</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Endpoint</label>
+          <select id="endpoint" style="width:100%;height:36px;">
+            <option>/api/data</option>
+            <option>/api/users</option>
+            <option>/api/keys</option>
+            <option>/api/reports</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:20px;">
+          <label>API-ключ</label>
+          <input type="text" id="api-key" placeholder="Вставьте API-ключ (64 символа)" style="width:100%;font-family:'Courier New',monospace;font-size:12px;">
+        </div>
+
+        {% if sample_keys %}
+        <div style="margin-bottom:20px;">
+          <div style="font-size:11px;font-weight:600;color:#666688;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;">Быстрый выбор ключа</div>
+          {% for k in sample_keys %}
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#f5f5f8;border-radius:6px;margin-bottom:6px;">
+            <span style="font-size:12px;color:#333344;">{{ k.name }}</span>
+            <button class="btn-sm btn-outline" style="font-size:11px;" onclick="document.getElementById('api-key').value='{{ k.key }}'">Выбрать</button>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <button class="btn-lg-primary" onclick="sendRequest()">Отправить запрос</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Правая панель — ответ -->
+  <div>
+    <div class="tcard">
+      <div class="tcard-header">
+        <span class="tcard-header-title">Ответ сервера</span>
+        <span id="status-badge" style="display:none;"></span>
+      </div>
+      <div style="padding:20px;">
+
+        <div style="margin-bottom:14px;">
+          <div style="font-size:11px;font-weight:600;color:#666688;text-transform:uppercase;margin-bottom:6px;">Запрос</div>
+          <div class="code-block" id="request-display" style="font-size:12px;min-height:48px;">—</div>
+        </div>
+
+        <div>
+          <div style="font-size:11px;font-weight:600;color:#666688;text-transform:uppercase;margin-bottom:6px;">Ответ</div>
+          <div class="code-block" id="response-display" style="min-height:120px;">Нажмите «Отправить запрос»</div>
+        </div>
+
+        <div id="result-alert" style="margin-top:14px;display:none;"></div>
+
+      </div>
+    </div>
+
+    <!-- Сценарий демонстрации -->
+    <div class="tcard" style="margin-top:16px;">
+      <div class="tcard-header"><span class="tcard-header-title">Сценарий демонстрации</span></div>
+      <div style="padding:16px 20px;">
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          {% set steps = [
+            (1,'Авторизация в системе'),
+            (2,'Создание пользователя'),
+            (3,'Выдача API-ключа'),
+            (4,'Проверка доступа — разрешён'),
+            (5,'Блокировка ключа'),
+            (6,'Повторная проверка — отказ'),
+            (7,'Просмотр журнала'),
+            (8,'Просмотр статистики на дашборде'),
+          ] %}
+          {% for n, title in steps %}
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:22px;height:22px;border-radius:50%;background:#4e73df;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">{{ n }}</div>
+            <span style="font-size:13px;color:#222233;">{{ title }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function sendRequest() {
+  const key      = document.getElementById('api-key').value.trim();
+  const method   = document.getElementById('method').value;
+  const endpoint = document.getElementById('endpoint').value;
+  const reqEl    = document.getElementById('request-display');
+  const resEl    = document.getElementById('response-display');
+  const alertEl  = document.getElementById('result-alert');
+  const badge    = document.getElementById('status-badge');
+
+  reqEl.textContent = method + ' ' + endpoint + '\nAuthorization: Bearer ' + (key ? key.slice(0,16)+'...' : '(не указан)');
+
+  if (!key) {
+    resEl.textContent = '{\n  "status": "error",\n  "message": "API key required"\n}';
+    return;
+  }
+
+  const r = await fetch('/api/check', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({key, endpoint})
+  });
+  const data = await r.json();
+
+  resEl.textContent = JSON.stringify(data.response, null, 2);
+
+  badge.style.display = 'inline-block';
+  if (data.ok) {
+    badge.className = 'badge-status badge-active';
+    badge.textContent = '200 OK';
+    alertEl.style.display = 'block';
+    alertEl.className = 'alert alert-success';
+    alertEl.textContent = 'Доступ разрешён';
+  } else {
+    badge.className = 'badge-status badge-blocked';
+    badge.textContent = '403 Forbidden';
+    alertEl.style.display = 'block';
+    alertEl.className = 'alert alert-danger';
+    alertEl.textContent = 'Доступ запрещён: ' + data.message;
+  }
+}
+
+document.getElementById('api-key').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') sendRequest();
+});
+</script>
+{% endblock %}

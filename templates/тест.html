@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block заголовок %}Тестирование API{% endblock %}
+{% block содержимое %}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:900px;">
+
+  <div class="таблица-блок">
+    <div class="таблица-шапка">Параметры запроса</div>
+    <div style="padding:18px;">
+      <div style="margin-bottom:12px;">
+        <div class="мелкий" style="margin-bottom:3px;">Метод</div>
+        <select id="метод" class="поле" style="width:100%;height:36px;">
+          <option>GET</option><option>POST</option><option>DELETE</option>
+        </select>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div class="мелкий" style="margin-bottom:3px;">Endpoint</div>
+        <select id="endpoint" class="поле" style="width:100%;height:36px;">
+          <option>/api/data</option><option>/api/users</option>
+          <option>/api/keys</option><option>/api/reports</option>
+        </select>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div class="мелкий" style="margin-bottom:3px;">API-ключ</div>
+        <input type="text" id="ключ" class="поле" style="width:100%;font-family:'Courier New',monospace;font-size:12px;" placeholder="Вставьте API-ключ">
+      </div>
+      {% if примеры %}
+      <div style="margin-bottom:16px;">
+        <div class="мелкий" style="margin-bottom:6px;">Быстрый выбор:</div>
+        {% for п in примеры %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#f5f5f8;border-radius:5px;margin-bottom:5px;">
+          <span style="font-size:12px;color:#1a1a2e;">{{ п.имя }}</span>
+          <button class="кнопка к-серая" style="font-size:11px;padding:2px 8px;" onclick="document.getElementById('ключ').value='{{ п.ключ }}'">Выбрать</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <button class="к-большая" onclick="отправить()">Отправить запрос</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="таблица-блок" style="margin-bottom:16px;">
+      <div class="таблица-шапка">Ответ сервера <span id="бейдж-статус"></span></div>
+      <div style="padding:16px;">
+        <div class="мелкий" style="margin-bottom:5px;">Запрос</div>
+        <div class="код-блок" id="блок-запроса" style="font-size:12px;min-height:40px;margin-bottom:12px;">—</div>
+        <div class="мелкий" style="margin-bottom:5px;">Ответ</div>
+        <div class="код-блок" id="блок-ответа" style="min-height:100px;">Нажмите «Отправить запрос»</div>
+        <div id="результат" style="margin-top:12px;display:none;"></div>
+      </div>
+    </div>
+
+    <div class="таблица-блок">
+      <div class="таблица-шапка">Сценарий защиты</div>
+      <div style="padding:14px 16px;">
+        {% for n, шаг in [(1,'Авторизация'),(2,'Создание пользователя'),(3,'Выдача API-ключа'),
+          (4,'Проверка доступа — разрешён'),(5,'Блокировка ключа'),
+          (6,'Повторная проверка — отказ'),(7,'Просмотр журнала'),(8,'Дашборд со статистикой')] %}
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+          <div style="width:20px;height:20px;border-radius:50%;background:#4e73df;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">{{ n }}</div>
+          <span style="font-size:13px;color:#1a1a2e;">{{ шаг }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block скрипты %}
+<script>
+async function отправить() {
+  const ключ     = document.getElementById('ключ').value.trim();
+  const метод    = document.getElementById('метод').value;
+  const endpoint = document.getElementById('endpoint').value;
+  document.getElementById('блок-запроса').textContent =
+    метод + ' ' + endpoint + '\nAuthorization: Bearer ' + (ключ ? ключ.slice(0,16)+'...' : '(не указан)');
+  if (!ключ) {
+    document.getElementById('блок-ответа').textContent = '{\n  "status": "error",\n  "message": "API key required"\n}';
+    return;
+  }
+  const r = await fetch('/апи/проверить', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ключ, endpoint})
+  });
+  const д = await r.json();
+  document.getElementById('блок-ответа').textContent = JSON.stringify(д.ответ, null, 2);
+  const бейдж = document.getElementById('бейдж-статус');
+  const рез   = document.getElementById('результат');
+  рез.style.display = 'block';
+  if (д.ок) {
+    бейдж.innerHTML = '<span class="бейдж бейдж-активен">200 OK</span>';
+    рез.className = 'успех'; рез.textContent = 'Доступ разрешён';
+  } else {
+    бейдж.innerHTML = '<span class="бейдж бейдж-заблокирован">403 Forbidden</span>';
+    рез.className = 'ошибка'; рез.textContent = 'Доступ запрещён: ' + д.сообщение;
+  }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('ключ').addEventListener('keydown', e => { if(e.key==='Enter') отправить(); });
+});
+</script>
+{% endblock %}

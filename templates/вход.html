@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block содержимое %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f0f2f5;margin:-24px -28px;">
+  <div style="width:360px;">
+    <div style="text-align:center;margin-bottom:24px;">
+      <div style="font-size:22px;font-weight:700;color:#1a1a2e;">API Access Manager</div>
+      <div style="font-size:13px;color:#888899;margin-top:4px;">Вход в систему</div>
+    </div>
+    <div style="background:#fff;border:1px solid #dde;border-radius:10px;padding:28px;">
+      {% if ошибка %}<div class="ошибка">{{ ошибка }}</div>{% endif %}
+      <form method="POST">
+        <div style="margin-bottom:14px;">
+          <div style="font-size:11px;font-weight:600;color:#666688;margin-bottom:4px;">ЛОГИН</div>
+          <input type="text" name="логин" class="поле" style="width:100%;" autofocus required>
+        </div>
+        <div style="margin-bottom:20px;">
+          <div style="font-size:11px;font-weight:600;color:#666688;margin-bottom:4px;">ПАРОЛЬ</div>
+          <input type="password" name="пароль" class="поле" style="width:100%;" required>
+        </div>
+        <button type="submit" class="к-большая">Войти</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

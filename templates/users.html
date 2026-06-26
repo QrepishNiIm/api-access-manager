@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block page_title %}Пользователи{% endblock %}
+{% block content %}
+
+<!-- Добавить пользователя -->
+<div class="tcard" style="margin-bottom:20px;">
+  <div class="tcard-header"><span class="tcard-header-title">Добавить пользователя</span></div>
+  <div style="padding:16px 20px;">
+    <form method="POST" action="{{ url_for('add_user') }}">
+      <div class="form-row">
+        <div class="form-group" style="flex:1;min-width:200px;">
+          <label>ФИО</label>
+          <input type="text" name="name" placeholder="Иванов Иван Иванович" required style="width:100%;">
+        </div>
+        <div class="form-group" style="flex:1;min-width:200px;">
+          <label>E-mail</label>
+          <input type="email" name="email" placeholder="ivanov@example.com" required style="width:100%;">
+        </div>
+        <div style="padding-top:18px;">
+          <button type="submit" class="btn-sm btn-primary" style="height:36px;padding:0 18px;">Добавить</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Фильтры -->
+<div class="filter-bar">
+  <form method="GET" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <input type="text" name="q" class="search-input" placeholder="Поиск по ФИО или e-mail..." value="{{ q }}">
+    <button type="submit" name="filter" value="all"    class="filter-btn {% if filter=='all' %}active{% endif %}">Все</button>
+    <button type="submit" name="filter" value="active" class="filter-btn {% if filter=='active' %}active{% endif %}">Активные</button>
+    <button type="submit" name="filter" value="blocked"class="filter-btn {% if filter=='blocked' %}active{% endif %}">Заблокированные</button>
+  </form>
+</div>
+
+<!-- Таблица -->
+<div class="tcard">
+  <div class="tcard-header">
+    <span class="tcard-header-title">Пользователи ({{ users|length }})</span>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr><th>ID</th><th>ФИО</th><th>E-mail</th><th>Создан</th><th>Статус</th><th>Ключей</th><th>Действия</th></tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td class="text-muted-sm">{{ u.id }}</td>
+        <td style="font-weight:600;color:#1a1a2e;">{{ u.name }}</td>
+        <td style="color:#1a4eaa;">{{ u.email }}</td>
+        <td class="text-muted-sm">{{ u.created_at[:10] }}</td>
+        <td>
+          <span class="badge-status {% if u.is_active %}badge-active{% else %}badge-blocked{% endif %}">
+            {% if u.is_active %}Активен{% else %}Заблокирован{% endif %}
+          </span>
+        </td>
+        <td style="font-weight:600;">{{ u.key_count }}</td>
+        <td>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <!-- Редактировать -->
+            <button class="btn-sm btn-outline" onclick="openEdit('{{ u.id }}','{{ u.name }}','{{ u.email }}')">Редактировать</button>
+            <!-- Блокировка -->
+            <form method="POST" action="{{ url_for('toggle_user', uid=u.id) }}" style="display:inline;">
+              <button type="submit" class="btn-sm {% if u.is_active %}btn-warning{% else %}btn-success{% endif %}">
+                {% if u.is_active %}Заблокировать{% else %}Разблокировать{% endif %}
+              </button>
+            </form>
+            <!-- Удалить -->
+            <form method="POST" action="{{ url_for('delete_user', uid=u.id) }}" style="display:inline;"
+                  onsubmit="return confirm('Удалить пользователя и все его ключи?')">
+              <button type="submit" class="btn-sm btn-danger">Удалить</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="empty-state">Пользователи не найдены</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Модал редактирования -->
+<div class="modal-backdrop-custom" id="editModal">
+  <div class="modal-box">
+    <h5>Редактировать пользователя</h5>
+    <form method="POST" id="editForm">
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>ФИО</label>
+        <input type="text" name="name" id="editName" required style="width:100%;">
+      </div>
+      <div class="form-group" style="margin-bottom:4px;">
+        <label>E-mail</label>
+        <input type="email" name="email" id="editEmail" required style="width:100%;">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm btn-outline" onclick="closeEdit()">Отмена</button>
+        <button type="submit" class="btn-sm btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEdit(uid, name, email) {
+  document.getElementById('editName').value = name;
+  document.getElementById('editEmail').value = email;
+  document.getElementById('editForm').action = '/users/edit/' + uid;
+  document.getElementById('editModal').classList.add('show');
+}
+function closeEdit() {
+  document.getElementById('editModal').classList.remove('show');
+}
+document.getElementById('editModal').addEventListener('click', function(e) {
+  if (e.target === this) closeEdit();
+});
+</script>
+{% endblock %}

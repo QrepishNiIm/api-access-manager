@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block заголовок %}API-ключи{% endblock %}
+{% block содержимое %}
+
+<div class="таблица-блок" style="margin-bottom:18px;">
+  <div class="таблица-шапка">Выдать новый ключ</div>
+  <div style="padding:14px 18px;">
+    <form method="POST" action="/ключи/добавить">
+      <div class="строка-форма">
+        <div><div class="мелкий" style="margin-bottom:3px;">Пользователь</div>
+          <select name="пользователь" class="поле" style="width:220px;height:36px;" required>
+            {% for п in польз %}<option value="{{ п.id }}">{{ п.имя }}</option>{% endfor %}
+          </select></div>
+        <div><div class="мелкий" style="margin-bottom:3px;">Срок (дней)</div>
+          <input type="number" name="дней" value="365" min="1" class="поле" style="width:100px;"></div>
+        <div><div class="мелкий" style="margin-bottom:3px;">Лимит запросов</div>
+          <input type="number" name="лимит" value="1000" min="1" class="поле" style="width:120px;"></div>
+        <div><div class="мелкий" style="margin-bottom:3px;">Описание</div>
+          <input type="text" name="описание" class="поле" placeholder="Необязательно" style="width:180px;"></div>
+        <button type="submit" class="кнопка к-синяя" style="height:36px;">Выдать ключ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="фильтр-бар">
+  <form method="GET" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+    <input type="text" name="поиск" class="поле" placeholder="Поиск по владельцу или ключу..." value="{{ поиск }}" style="width:260px;">
+    <button type="submit" name="фильтр" value="все"             class="ф-кнопка {% if фильтр=='все' %}активна{% endif %}">Все</button>
+    <button type="submit" name="фильтр" value="активные"        class="ф-кнопка {% if фильтр=='активные' %}активна{% endif %}">Активные</button>
+    <button type="submit" name="фильтр" value="заблокированные" class="ф-кнопка {% if фильтр=='заблокированные' %}активна{% endif %}">Заблокированные</button>
+    <button type="submit" name="фильтр" value="истёкшие"        class="ф-кнопка {% if фильтр=='истёкшие' %}активна{% endif %}">Истёкшие</button>
+  </form>
+</div>
+
+<div class="таблица-блок">
+  <div class="таблица-шапка">Ключи ({{ список|length }})</div>
+  <table>
+    <thead><tr><th>Ключ</th><th>Владелец</th><th>Статус</th><th>Создан</th><th>Истекает</th><th>Запросов</th><th>Описание</th><th>Действия</th></tr></thead>
+    <tbody>
+      {% for к in список %}
+      {% set истёк = к.истекает < сегодня %}
+      <tr>
+        <td>
+          <span class="ключ-моно" id="к{{ loop.index }}">{{ скрыть(к.ключ) }}</span>
+          <button class="кнопка к-серая" style="font-size:11px;padding:2px 8px;margin-left:4px;"
+                  onclick="показатьКлюч({{ loop.index }},'{{ к.ключ }}',this)">Показать</button>
+          <button class="кнопка к-серая" style="font-size:11px;padding:2px 8px;margin-left:2px;"
+                  onclick="скопировать('{{ к.ключ }}')">Копировать</button>
+        </td>
+        <td style="font-weight:500;color:#1a1a2e;">{{ к.владелец }}</td>
+        <td>
+          {% if not к.активен %}<span class="бейдж бейдж-заблокирован">Заблокирован</span>
+          {% elif истёк %}<span class="бейдж бейдж-истёк">Истёк</span>
+          {% else %}<span class="бейдж бейдж-активен">Активен</span>{% endif %}
+        </td>
+        <td class="мелкий">{{ к.создан[:10] }}</td>
+        <td style="color:{% if истёк %}#b02020{% else %}#1a1a2e{% endif %};">{{ к.истекает }}</td>
+        <td><span style="font-weight:600;">{{ к.использован }}</span> <span class="мелкий">/ {{ к.лимит }}</span></td>
+        <td class="мелкий">{{ к.описание or '—' }}</td>
+        <td>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <form method="POST" action="/ключи/переключить/{{ к.ключ }}" style="display:inline;">
+              <button class="кнопка {% if к.активен %}к-жёлтая{% else %}к-зелёная{% endif %}">
+                {% if к.активен %}Заблокировать{% else %}Активировать{% endif %}
+              </button>
+            </form>
+            <button class="кнопка к-серая" onclick="открытьПродление('{{ к.ключ }}')">Продлить</button>
+            <form method="POST" action="/ключи/удалить/{{ к.ключ }}" style="display:inline;"
+                  onsubmit="return confirm('Удалить ключ?')">
+              <button class="кнопка к-красная">Удалить</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}<tr><td colspan="8" class="пусто">Ключи не найдены</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="модал-фон" id="модал-прод">
+  <div class="модал">
+    <h5>Продлить срок действия ключа</h5>
+    <form method="POST" id="форма-прод">
+      <div style="margin-bottom:16px;"><div class="мелкий" style="margin-bottom:3px;">Добавить дней</div>
+        <input type="number" name="дней" value="30" min="1" class="поле" style="width:100%;"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="кнопка к-серая" onclick="закрытьПродление()">Отмена</button>
+        <button type="submit" class="кнопка к-синяя">Продлить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="тост" style="display:none;position:fixed;bottom:22px;right:22px;background:#1a7a4a;color:#fff;padding:10px 16px;border-radius:6px;font-size:13px;z-index:9999;">
+  Ключ скопирован
+</div>
+{% endblock %}
+{% block скрипты %}
+<script>
+const состояние = {};
+function показатьКлюч(idx, полный, кнопка) {
+  const эл = document.getElementById('к' + idx);
+  if (!состояние[idx]) {
+    эл.textContent = полный;
+    кнопка.textContent = 'Скрыть';
+    состояние[idx] = true;
+  } else {
+    эл.textContent = полный.slice(0,8) + '********' + полный.slice(-4);
+    кнопка.textContent = 'Показать';
+    состояние[idx] = false;
+  }
+}
+function скопировать(текст) {
+  navigator.clipboard.writeText(текст);
+  const т = document.getElementById('тост');
+  т.style.display = 'block';
+  setTimeout(() => т.style.display = 'none', 2000);
+}
+function открытьПродление(ключ) {
+  document.getElementById('форма-прод').action = '/ключи/продлить/' + ключ;
+  document.getElementById('модал-прод').classList.add('показать');
+}
+function закрытьПродление() {
+  document.getElementById('модал-прод').classList.remove('показать');
+}
+</script>
+{% endblock %}

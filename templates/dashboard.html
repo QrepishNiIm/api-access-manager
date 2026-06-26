@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block page_title %}Панель управления{% endblock %}
+{% block content %}
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="val blue">{{ stats.users_total }}</div>
+    <div class="lbl">Всего пользователей</div>
+  </div>
+  <div class="stat-card">
+    <div class="val green">{{ stats.users_active }}</div>
+    <div class="lbl">Активных пользователей</div>
+  </div>
+  <div class="stat-card">
+    <div class="val blue">{{ stats.keys_total }}</div>
+    <div class="lbl">Всего API-ключей</div>
+  </div>
+  <div class="stat-card">
+    <div class="val green">{{ stats.keys_active }}</div>
+    <div class="lbl">Активных ключей</div>
+  </div>
+  <div class="stat-card">
+    <div class="val red">{{ stats.keys_blocked }}</div>
+    <div class="lbl">Заблокированных ключей</div>
+  </div>
+  <div class="stat-card">
+    <div class="val blue">{{ stats.req_total }}</div>
+    <div class="lbl">Всего запросов к API</div>
+  </div>
+  <div class="stat-card">
+    <div class="val green">{{ stats.req_ok }}</div>
+    <div class="lbl">Разрешённых запросов</div>
+  </div>
+  <div class="stat-card">
+    <div class="val red">{{ stats.req_denied }}</div>
+    <div class="lbl">Отклонённых запросов</div>
+  </div>
+</div>
+
+<div class="tcard">
+  <div class="tcard-header">
+    <span class="tcard-header-title">Последние действия</span>
+    <a href="{{ url_for('logs') }}" class="btn-sm btn-outline">Все записи</a>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr><th>Время</th><th>Действие</th><th>Субъект</th><th>Статус</th><th>Причина</th></tr>
+    </thead>
+    <tbody>
+      {% for l in recent_logs %}
+      <tr>
+        <td class="text-muted-sm" style="white-space:nowrap;">{{ l.timestamp }}</td>
+        <td style="font-weight:500;">{{ l.action_type }}</td>
+        <td>{{ l.actor or l.target_user or '—' }}</td>
+        <td>
+          <span class="badge-status {% if l.status=='OK' %}badge-active{% else %}badge-blocked{% endif %}">
+            {{ l.status }}
+          </span>
+        </td>
+        <td class="text-muted-sm">{{ l.reason or '—' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="empty-state">Нет записей</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
